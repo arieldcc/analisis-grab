@@ -1,0 +1,13 @@
+# Python target: 3.11.10
+Flask==3.1.3
+pandas==3.0.1
+numpy==2.4.3
+scikit-learn==1.8.0
+joblib==1.5.3
+catboost==1.2.10
+matplotlib==3.10.8
+seaborn==0.13.2
+wordcloud==1.9.6
+Sastrawi==1.0.1
+openpyxl==3.1.5
+xlrd==2.0.2

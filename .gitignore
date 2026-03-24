@@ -1,0 +1,14 @@
+.venv/
+.venv_py39/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+ulasan_grab.db
+job_data/
+models/
+resources/
+uploads/
+
+.DS_Store

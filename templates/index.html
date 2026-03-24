@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+
+{% block title %}Beranda | Ulasan Grab{% endblock %}
+
+{% block content %}
+  <section class="glass-card hero-card p-4 p-lg-5 mb-4">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <div class="section-title mb-2">Beranda</div>
+        <h1 class="headline mb-3">Basis Data dan Analisis Model</h1>
+        <p class="text-muted-soft lead mb-4">
+          Dataset tersimpan pada database lokal. Halaman ini memuat pengelolaan data, analisis model,
+          dan informasi model terkini untuk kebutuhan pelaporan.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="stat-chip"><i class="bi bi-database"></i> {{ stats.dataset_total }} data tersimpan</span>
+          <span class="stat-chip"><i class="bi bi-graph-up-arrow"></i> Analisis berbasis database</span>
+          <span class="stat-chip"><i class="bi bi-robot"></i> Artefak model tersimpan</span>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="glass-card p-4">
+          <div class="section-title mb-2">Skema Pelabelan</div>
+          <div class="small-note">
+            Pelabelan sentimen berbasis rating:
+            <code>1-2 = Negatif</code>,
+            <code>3 = Netral</code>,
+            <code>4-5 = Positif</code>.
+            Seluruh data pada korpus memuat <code>komentar</code> dan <code>rating</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+      <div class="metric-card p-4">
+        <div class="section-title mb-2">Total Dataset</div>
+        <div class="metric-value">{{ stats.dataset_total }}</div>
+      </div>
+    </div>
+    {% for label, count in stats.label_counts.items() %}
+      <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+          <div class="section-title mb-2">{{ label }}</div>
+          <div class="metric-value">{{ count }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-xl-7">
+      <section class="glass-card p-4 p-lg-5">
+        <div class="section-title mb-2">Manajemen Dataset</div>
+        <h2 class="h3 mb-4">Data Tersimpan</h2>
+
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="metric-card p-4 h-100">
+              <h3 class="h5 mb-3">Arsip Dataset</h3>
+              <form action="{{ url_for('import_dataset') }}" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                  <label class="form-label" for="dataset_file">Excel / CSV</label>
+                  <input class="form-control" type="file" id="dataset_file" name="dataset_file" accept=".csv,.xlsx,.xls" required>
+                </div>
+                <div class="small-note mb-3">
+                  File wajib mengandung kolom komentar dan kolom rating/score. Duplikat tidak akan disimpan dua kali.
+                </div>
+                <button class="btn btn-brand w-100" type="submit">
+                  <i class="bi bi-upload"></i> Arsip Dataset
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="metric-card p-4 h-100">
+              <h3 class="h5 mb-3">Entri Manual</h3>
+              <form action="{{ url_for('manual_dataset') }}" method="post">
+                <div class="mb-3">
+                  <label class="form-label" for="manual_comment">Komentar</label>
+                  <textarea class="form-control" id="manual_comment" name="manual_comment" placeholder="Teks komentar pengguna" required></textarea>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="manual_rating">Rating</label>
+                  <select class="form-select" id="manual_rating" name="manual_rating" required>
+                    <option value="">Rating</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                  </select>
+                </div>
+                <button class="btn btn-brand w-100" type="submit">
+                  <i class="bi bi-plus-circle"></i> Rekam Data
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card p-4 mt-4 border-danger-subtle">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+              <h3 class="h5 mb-1 text-danger">Pembersihan Korpus</h3>
+              <div class="small-note">Seluruh data komentar dan rating pada database akan dihapus.</div>
+            </div>
+            <form action="{{ url_for('clear_dataset_route') }}" method="post" id="clear-dataset-form">
+              <button class="btn btn-outline-danger btn-soft" type="submit">
+                <i class="bi bi-trash"></i> Kosongkan Korpus
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-xl-5">
+      <section class="glass-card p-4 p-lg-4 h-100">
+        <div class="section-title mb-2">Dataset Tersimpan</div>
+        <h2 class="h4 mb-3">20 Data Terbaru</h2>
+        <div class="table-wrap">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Komentar</th>
+                <th>Rating</th>
+                <th>Label</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in recent_dataset %}
+                <tr>
+                  <td>{{ row.id }}</td>
+                  <td>{{ row.content[:90] }}{% if row.content|length > 90 %}...{% endif %}</td>
+                  <td>{{ row.score }}</td>
+                  <td>{{ row.sentiment }}</td>
+                </tr>
+              {% else %}
+                <tr>
+                <td colspan="4" class="text-center text-muted-soft">Dataset belum tersedia.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <section class="glass-card p-4 p-lg-5">
+        <div class="section-title mb-2">Analisis Model</div>
+        <h2 class="h3 mb-4">Analisis Berdasarkan Dataset Database</h2>
+
+        <form id="train-form">
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="metric-card p-4">
+                <h3 class="h5 mb-3">Preprocessing</h3>
+                <div class="row g-2">
+                  {% for value, label in [
+                    ("cleansing", "Cleansing"),
+                    ("casefold", "Case Folding"),
+                    ("normalization", "Normalisasi"),
+                    ("tokenize", "Tokenizing"),
+                    ("stopword", "Stopword Removal"),
+                    ("stemming", "Stemming")
+                  ] %}
+                    <div class="col-sm-6">
+                      <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="preprocess" value="{{ value }}" id="{{ value }}" checked>
+                        <label class="form-check-label" for="{{ value }}">{{ label }}</label>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <div class="metric-card p-4 h-100">
+                <h3 class="h5 mb-3">TF-IDF dan Split</h3>
+                <div class="mb-3">
+                  <label class="form-label" for="split_ratio">Train/Test Split</label>
+                  <input class="form-control" type="number" step="0.05" min="0.05" max="0.50" value="0.20" id="split_ratio" name="split_ratio">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="max_features">Maksimum Fitur TF-IDF</label>
+                  <input class="form-control" type="number" min="100" max="10000" value="4000" id="max_features" name="max_features">
+                </div>
+                <div>
+                  <label class="form-label" for="ngram_max">N-gram Maksimal</label>
+                  <select class="form-select" id="ngram_max" name="ngram_max">
+                    <option value="1" selected>Unigram</option>
+                    <option value="2">Unigram + Bigram</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
+            <div class="small-note">
+              Analisis model menggunakan dataset yang sudah tersimpan pada database dengan konfigurasi CatBoost tetap.
+            </div>
+            <button class="btn btn-brand" type="submit" id="train-submit-btn">
+              <i class="bi bi-cpu"></i> Pemodelan
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="col-xl-4">
+      <section class="glass-card p-4 p-lg-4 h-100">
+        <div class="section-title mb-2">Status Komputasi</div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h4 mb-0">Status Proses</h2>
+          <span class="badge text-bg-light" id="job-status-badge">Idle</span>
+        </div>
+        <p class="small-note mb-3">Status tahapan analisis model tersimpan pada panel ini.</p>
+
+        <div class="progress mb-3" role="progressbar" aria-label="Progress">
+          <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" id="progress-bar" style="width: 0%">0%</div>
+        </div>
+
+        <ul class="step-list mb-4" id="step-list">
+          {% for label in ["Memuat Dataset Database", "Preprocessing", "Pelabelan Sentimen", "Ekstraksi Fitur TF-IDF", "Tuning dan Retrain CatBoost", "Evaluasi Model", "Visualisasi dan Ringkasan"] %}
+            <li>
+              <span class="step-badge step-pending">{{ loop.index }}</span>
+              <div>
+                <div class="fw-semibold">{{ label }}</div>
+                <div class="small-note">Menunggu eksekusi</div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <div class="section-title mb-2">Log</div>
+        <div class="timeline" id="timeline">
+          <div class="timeline-item">
+            <div class="fw-semibold">Belum ada proses analisis aktif</div>
+            <div class="small-note">Riwayat proses akan tampil pada bagian ini.</div>
+          </div>
+        </div>
+
+        {% if latest_completed_run %}
+          <div class="metric-card p-4 mt-4">
+            <div class="section-title mb-2">Model Terakhir</div>
+            <div class="fw-semibold mb-1">Run {{ latest_completed_run.job_id[:12] }}</div>
+            <div class="small-note mb-3">Accuracy: {{ latest_completed_run.metrics.get("Accuracy", "-") }}</div>
+            <a class="btn btn-outline-primary btn-soft w-100" href="{{ url_for('results', job_id=latest_completed_run.job_id) }}">
+              Laporan Terkini
+            </a>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const clearForm = document.getElementById("clear-dataset-form");
+    if (clearForm) {
+      clearForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        Swal.fire({
+          icon: "warning",
+          title: "Pembersihan Korpus",
+          text: "Seluruh komentar dan rating pada database akan dihapus.",
+          showCancelButton: true,
+          confirmButtonText: "Lanjut",
+          cancelButtonText: "Batal"
+        }).then((result) => {
+          if (result.isConfirmed) {
+            clearForm.submit();
+          }
+        });
+      });
+    }
+
+    const trainForm = document.getElementById("train-form");
+    const submitBtn = document.getElementById("train-submit-btn");
+    const progressBar = document.getElementById("progress-bar");
+    const jobStatusBadge = document.getElementById("job-status-badge");
+    const stepList = document.getElementById("step-list");
+    const timeline = document.getElementById("timeline");
+    let pollHandle = null;
+
+    function stepClass(status) {
+      if (status === "done") return "step-done";
+      if (status === "running") return "step-running";
+      if (status === "failed") return "step-failed";
+      return "step-pending";
+    }
+
+    function renderSteps(steps) {
+      stepList.innerHTML = "";
+      steps.forEach((step, index) => {
+        const detail = step.detail || (
+          step.status === "done" ? "Tahap selesai" :
+          step.status === "running" ? "Tahap berlangsung" :
+          step.status === "failed" ? "Tahap tidak lengkap" :
+          "Menunggu proses"
+        );
+        const item = document.createElement("li");
+        item.innerHTML = `
+          <span class="step-badge ${stepClass(step.status)}">${index + 1}</span>
+          <div>
+            <div class="fw-semibold">${step.label}</div>
+            <div class="small-note">${detail}</div>
+          </div>
+        `;
+        stepList.appendChild(item);
+      });
+    }
+
+    function renderLogs(logs) {
+      timeline.innerHTML = "";
+      logs.slice().reverse().forEach((log) => {
+        const item = document.createElement("div");
+        item.className = "timeline-item";
+        item.innerHTML = `
+          <div class="fw-semibold">${log.message}</div>
+          <div class="small-note">${log.time}</div>
+        `;
+        timeline.appendChild(item);
+      });
+    }
+
+    function renderJobStatus(job) {
+      progressBar.style.width = `${job.progress}%`;
+      progressBar.textContent = `${job.progress}%`;
+      jobStatusBadge.textContent = job.status;
+      jobStatusBadge.className = "badge";
+      if (job.status === "completed") {
+        jobStatusBadge.classList.add("text-bg-success");
+      } else if (job.status === "failed") {
+        jobStatusBadge.classList.add("text-bg-danger");
+      } else if (job.status === "running") {
+        jobStatusBadge.classList.add("text-bg-warning");
+      } else {
+        jobStatusBadge.classList.add("text-bg-light");
+      }
+      renderSteps(job.steps || []);
+      renderLogs(job.logs || []);
+    }
+
+    async function pollJob(jobId) {
+      const response = await fetch(`/job/${jobId}/status`);
+      const result = await response.json();
+      if (!result.ok) {
+        throw new Error(result.message || "Informasi status tidak tersedia.");
+      }
+
+      renderJobStatus(result);
+
+      if (result.status === "completed") {
+        clearInterval(pollHandle);
+        submitBtn.disabled = false;
+        Swal.fire({
+          icon: "success",
+          title: "Ringkasan Analisis",
+          text: "Ringkasan hasil tersedia."
+        }).then(() => {
+          window.location.href = result.result_url;
+        });
+      }
+
+      if (result.status === "failed") {
+        clearInterval(pollHandle);
+        submitBtn.disabled = false;
+        Swal.fire({
+          icon: "error",
+          title: "Status Analisis",
+          text: result.error || "Informasi proses tidak tersedia."
+        });
+      }
+    }
+
+    trainForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitBtn.disabled = true;
+      progressBar.style.width = "0%";
+      progressBar.textContent = "0%";
+      jobStatusBadge.textContent = "mengirim";
+      jobStatusBadge.className = "badge text-bg-info";
+
+      try {
+        const response = await fetch("{{ url_for('train') }}", {
+          method: "POST",
+          body: new FormData(trainForm)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+          throw new Error(result.message || "Informasi proses tidak tersedia.");
+        }
+
+        Swal.fire({
+          icon: "info",
+          title: "Pemodelan",
+          text: "Komputasi analisis berbasis dataset database.",
+          timer: 1800,
+          showConfirmButton: false
+        });
+
+        if (pollHandle) clearInterval(pollHandle);
+        await pollJob(result.job_id);
+        pollHandle = setInterval(() => pollJob(result.job_id), 1200);
+      } catch (error) {
+        submitBtn.disabled = false;
+        Swal.fire({
+          icon: "error",
+          title: "Informasi Data",
+          text: error.message
+        });
+      }
+    });
+  </script>
+{% endblock %}

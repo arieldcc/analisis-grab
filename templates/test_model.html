@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Klasifikasi Komentar | Ulasan Grab{% endblock %}
+
+{% block content %}
+  <section class="glass-card hero-card p-4 p-lg-5 mb-4">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <div class="section-title mb-2">Klasifikasi Komentar</div>
+        <h1 class="headline mb-3">Kelas Sentimen</h1>
+        <p class="text-muted-soft lead mb-4">
+          Halaman ini memuat klasifikasi sentimen komentar berdasarkan model terakhir yang tersimpan.
+        </p>
+        {% if latest_run %}
+          <div class="d-flex flex-wrap gap-2">
+            <span class="stat-chip"><i class="bi bi-cpu"></i> Model: {{ latest_run.job_id[:12] }}</span>
+            <span class="stat-chip"><i class="bi bi-check2-circle"></i> Status: {{ latest_run.status }}</span>
+          </div>
+        {% endif %}
+      </div>
+      <div class="col-lg-5">
+        <div class="glass-card p-4">
+          <div class="section-title mb-2">Catatan</div>
+          <div class="small-note">
+            Model aktif berasal dari analisis terakhir yang tersimpan pada sistem.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-4">
+    <div class="col-xl-5">
+      <section class="glass-card p-4 p-lg-5">
+        <div class="section-title mb-2">Klasifikasi</div>
+        <h2 class="h3 mb-4">Komentar</h2>
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label" for="comment">Komentar</label>
+            <textarea class="form-control" id="comment" name="comment" placeholder="Teks komentar" required>{{ comment_value }}</textarea>
+          </div>
+          <button class="btn btn-brand" type="submit">
+            <i class="bi bi-send-check"></i> Klasifikasi Sentimen
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <div class="col-xl-7">
+      {% if not latest_run %}
+        <section class="glass-card p-5 text-center">
+          <h2 class="h4 mb-2">Model analisis belum tersedia</h2>
+          <p class="text-muted-soft mb-4">Informasi model akan tampil setelah proses analisis tersimpan.</p>
+          <a class="btn btn-brand" href="{{ url_for('dashboard') }}">Beranda</a>
+        </section>
+      {% elif prediction %}
+        <section class="glass-card p-4 p-lg-5">
+          <div class="section-title mb-2">Keluaran Model</div>
+          <h2 class="h3 mb-4">Kelas Sentimen</h2>
+          <div class="row g-4 mb-4">
+            <div class="col-md-6">
+              <div class="metric-card p-4">
+                <div class="section-title mb-2">Kelas Sentimen</div>
+                <div class="metric-value">{{ prediction.predicted_label }}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="metric-card p-4">
+                <div class="section-title mb-2">Model</div>
+                <div class="fw-semibold">{{ prediction.model_job_id[:12] }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table table-sm align-middle mb-0">
+              <tbody>
+                <tr>
+                  <th style="width: 28%;">Komentar Asli</th>
+                  <td>{{ prediction.original_text }}</td>
+                </tr>
+                <tr>
+                  <th>Teks Setelah Preprocessing</th>
+                  <td>{{ prediction.processed_text }}</td>
+                </tr>
+                <tr>
+                  <th>Langkah Preprocessing</th>
+                  <td>{{ prediction.preprocessing_steps|join(', ') if prediction.preprocessing_steps else '-' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% else %}
+        <section class="glass-card p-5 text-center">
+          <h2 class="h4 mb-2">Ruang Klasifikasi</h2>
+          <p class="text-muted-soft mb-0">Keluaran model akan tampil pada bagian ini.</p>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

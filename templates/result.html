@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan | Ulasan Grab{% endblock %}
+
+{% block content %}
+  <section class="glass-card hero-card p-4 p-lg-5 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <div class="section-title mb-2">Laporan</div>
+        <h1 class="headline mb-3" style="font-size: clamp(1.9rem, 4vw, 3rem);">Riwayat dan Detail Proses</h1>
+        <p class="text-muted-soft mb-3">
+          Halaman ini memuat detail proses analisis model, evaluasi, visualisasi,
+          dan ringkasan keluaran untuk kebutuhan pelaporan.
+        </p>
+      </div>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-soft">
+        <i class="bi bi-arrow-left"></i> Beranda
+      </a>
+    </div>
+  </section>
+
+  <div class="row g-4">
+    <div class="col-xl-4">
+      <section class="glass-card p-4">
+        <div class="section-title mb-2">Riwayat Analisis</div>
+        <h2 class="h4 mb-3">Run Tersimpan</h2>
+        <div class="table-wrap">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for run in runs %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ run.job_id[:12] }}</div>
+                    <div class="small-note">{{ run.created_at }}</div>
+                  </td>
+                  <td>{{ run.status }}</td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-2">
+                      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('results', job_id=run.job_id) }}">Detail</a>
+                      <form
+                        action="{{ url_for('delete_result_run', job_id=run.job_id) }}"
+                        method="post"
+                        class="d-inline delete-run-form"
+                        data-run-id="{{ run.job_id }}"
+                      >
+                        <button
+                          type="submit"
+                          class="btn btn-sm btn-outline-danger"
+                          {% if run.status == 'running' %}disabled{% endif %}
+                        >
+                          Hapus
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="3" class="text-center text-muted-soft">Belum ada hasil training.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-xl-8">
+      {% if not current_run %}
+        <section class="glass-card p-5 text-center">
+          <h2 class="h4 mb-2">Riwayat analisis belum tersedia</h2>
+          <p class="text-muted-soft mb-4">Dataset dan hasil analisis akan tampil pada halaman ini.</p>
+          <a class="btn btn-brand" href="{{ url_for('dashboard') }}">Beranda</a>
+        </section>
+      {% elif current_run.status != 'completed' or not summary %}
+        <section class="glass-card p-4">
+          <div class="section-title mb-2">Run Dipilih</div>
+          <h2 class="h4 mb-3">Status Analisis</h2>
+          <div class="table-wrap">
+            <table class="table table-sm align-middle mb-0">
+              <tbody>
+                <tr><th>Job ID</th><td>{{ current_run.job_id }}</td></tr>
+                <tr><th>Status</th><td>{{ current_run.status }}</td></tr>
+                <tr><th>Dibuat</th><td>{{ current_run.created_at }}</td></tr>
+                <tr><th>Selesai</th><td>{{ current_run.finished_at or '-' }}</td></tr>
+                <tr><th>Informasi</th><td>{{ current_run.error or '-' }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% else %}
+        <div class="row g-4 mb-4">
+          {% for key, value in summary.metrics.items() %}
+            <div class="col-md-6 col-xl-3">
+              <div class="metric-card p-4">
+                <div class="section-title mb-2">{{ key }}</div>
+                <div class="metric-value">{{ value }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-4 mb-4">
+          <div class="col-lg-7">
+            <section class="glass-card p-4">
+              <div class="section-title mb-2">Konfigurasi Run</div>
+              <h2 class="h4 mb-3">Detail Model</h2>
+              <div class="table-wrap">
+                <table class="table table-sm align-middle mb-0">
+                  <tbody>
+                    <tr><th style="width: 32%;">Job ID</th><td>{{ current_run.job_id }}</td></tr>
+                    <tr><th>Status</th><td>{{ current_run.status }}</td></tr>
+                    <tr><th>Data Latih</th><td>{{ summary.train_rows }}</td></tr>
+                    <tr><th>Data Uji</th><td>{{ summary.test_rows }}</td></tr>
+                    <tr><th>Jumlah Fitur</th><td>{{ summary.feature_count }}</td></tr>
+                    <tr><th>Pencarian Parameter</th><td>{{ "Aktif" if current_run.tuning_used else "Nonaktif" }}</td></tr>
+                    <tr><th>Penyeimbangan Data Latih</th><td>{{ "Ya" if summary.oversampling_applied else "Tidak" }}</td></tr>
+                    <tr><th>Best Params</th><td><code>{{ summary.best_params }}</code></td></tr>
+                    <tr><th>CV Score</th><td>{{ summary.grid_best_score if summary.grid_best_score is not none else "-" }}</td></tr>
+                    <tr><th>Bobot Kelas</th><td><code>{{ summary.class_weight_map }}</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <div class="col-lg-5">
+            <section class="glass-card p-4 h-100">
+              <div class="section-title mb-2">Distribusi Kelas</div>
+              <h2 class="h4 mb-3">Komposisi Sentimen</h2>
+              <div class="table-wrap">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr><th>Kelas</th><th>Jumlah</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for label, count in summary.label_counts.items() %}
+                      <tr>
+                        <td>{{ label }}</td>
+                        <td>{{ count }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="glass-card p-4 mb-4 deferred-section">
+          <div class="section-title mb-2">Data Per Tahap</div>
+          <h2 class="h4 mb-3">Data Asli dan Data Tiap Tahap</h2>
+          <div class="accordion" id="stageAccordion">
+            {% for stage in summary.stage_tables %}
+              <div class="accordion-item mb-3">
+                <h2 class="accordion-header" id="heading-{{ stage.key }}">
+                  <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ stage.key }}">
+                    {{ stage.title }}
+                  </button>
+                </h2>
+                <div id="collapse-{{ stage.key }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#stageAccordion">
+                  <div class="accordion-body">
+                    <div class="table-wrap">{{ stage.html | safe }}</div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="glass-card p-4 mb-4 deferred-section">
+          <div class="section-title mb-2">Visualisasi</div>
+          <h2 class="h4 mb-4">Grafik Utama</h2>
+          <div class="row g-4">
+            {% for title, key in [
+              ("Pengelompokan Berdasarkan Kelas", "class_distribution"),
+              ("Dampak Preprocessing", "preprocessing_impact"),
+              ("Distribusi Train dan Test", "train_test_distribution"),
+              ("Evaluasi Model", "metrics_visual")
+            ] %}
+              <div class="col-lg-6">
+                <div class="visual-card">
+                  <h3 class="h6 mb-3">{{ title }}</h3>
+                  <img
+                    src="{{ summary.visual_urls[key] }}"
+                    class="img-fluid zoomable-image"
+                    alt="{{ title }}"
+                    data-title="{{ title }}"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+              </div>
+            {% endfor %}
+
+            {% for title, key in [
+              ("Word Cloud Positif", "wordcloud_positif"),
+              ("Word Cloud Netral", "wordcloud_netral"),
+              ("Word Cloud Negatif", "wordcloud_negatif")
+            ] %}
+              <div class="col-md-4">
+                <div class="visual-card">
+                  <h3 class="h6 mb-3">{{ title }}</h3>
+                  <img
+                    src="{{ summary.visual_urls[key] }}"
+                    class="img-fluid zoomable-image"
+                    alt="{{ title }}"
+                    data-title="{{ title }}"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="glass-card p-4 mb-4 deferred-section">
+          <div class="section-title mb-2">TF-IDF</div>
+          <h2 class="h4 mb-4">Visualisasi TF, DF, IDF, dan TF-IDF</h2>
+          <div class="row g-4">
+            {% for title, key in [
+              ("Term Frequency (TF)", "tf_visual"),
+              ("TF Normalisasi", "tf_norm_visual"),
+              ("DF dan IDF", "df_idf_visual"),
+              ("Perhitungan TF-IDF", "tfidf_visual")
+            ] %}
+              <div class="col-lg-6">
+                <div class="visual-card">
+                  <h3 class="h6 mb-3">{{ title }}</h3>
+                  <img
+                    src="{{ summary.visual_urls[key] }}"
+                    class="img-fluid zoomable-image"
+                    alt="{{ title }}"
+                    data-title="{{ title }}"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="glass-card p-4 mb-4 deferred-section">
+          <div class="section-title mb-2">Evaluasi</div>
+          <h2 class="h4 mb-4">Confusion Matrix dan Classification Report</h2>
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <div class="visual-card">
+                <h3 class="h6 mb-3">Confusion Matrix</h3>
+                <img
+                  src="{{ summary.visual_urls.confusion_matrix }}"
+                  class="img-fluid zoomable-image"
+                  alt="Confusion Matrix"
+                  data-title="Confusion Matrix"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </div>
+            </div>
+            <div class="col-lg-6">
+              {% if summary.visual_urls.get('classification_report_visual') %}
+                <div class="visual-card">
+                  <h3 class="h6 mb-3">Classification Report Visual</h3>
+                  <img
+                    src="{{ summary.visual_urls.get('classification_report_visual') }}"
+                    class="img-fluid zoomable-image"
+                    alt="Classification Report Visual"
+                    data-title="Classification Report Visual"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </div>
+              {% else %}
+                <div class="visual-card d-flex align-items-center justify-content-center text-center p-4 h-100">
+                  <div class="text-muted-soft">Visual classification report tersedia pada run analisis terbaru.</div>
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-12">
+              <h3 class="h6 mb-3">Classification Report</h3>
+              <div class="table-wrap">{{ summary.report_html | safe }}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card p-4 deferred-section">
+          <div class="section-title mb-2">Tabel Ringkas</div>
+          <div class="row g-4">
+            <div class="col-xl-6">
+              <h2 class="h5 mb-3">Top TF-IDF</h2>
+              <div class="table-wrap">{{ summary.tfidf_table | safe }}</div>
+            </div>
+            <div class="col-xl-3">
+              <h2 class="h5 mb-3">Dampak Preprocessing</h2>
+              <div class="table-wrap">{{ summary.impact_table | safe }}</div>
+            </div>
+            <div class="col-xl-3">
+              <h2 class="h5 mb-3">Distribusi Train/Test</h2>
+              <div class="table-wrap">{{ summary.split_table | safe }}</div>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".delete-run-form").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const runId = form.dataset.runId || "";
+          Swal.fire({
+            icon: "warning",
+            title: "Penghapusan Riwayat Analisis",
+            text: `Data run ${runId.slice(0, 12)} akan dihapus dari arsip analisis.`,
+            showCancelButton: true,
+            confirmButtonText: "Hapus",
+            cancelButtonText: "Batal",
+            reverseButtons: true
+          }).then((result) => {
+            if (result.isConfirmed) {
+              form.submit();
+            }
+          });
+        });
+      });
+    });
+  </script>
+{% endblock %}
